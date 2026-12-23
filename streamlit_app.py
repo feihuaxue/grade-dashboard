@@ -194,7 +194,7 @@ def style_fig(fig, height: int = 360) -> go.Figure:
     fig.update_layout(
         template="plotly_white",
         height=height,
-        margin=dict(l=10, r=20, t=46, b=10),
+        margin=dict(l=10, r=70, t=46, b=10),
         font=dict(family="Microsoft YaHei, PingFang SC, Arial, sans-serif", size=13, color="#334155"),
         title=dict(font=dict(color="#0f172a", size=16)),
         plot_bgcolor="white",
@@ -355,6 +355,7 @@ def main() -> None:
                         title="各课程平均分")
     fig_course.update_traces(texttemplate="%{text:.1f}", textposition="outside")
     fig_course.update_coloraxes(showscale=False)
+    fig_course.update_xaxes(range=[0, max(course_sorted["平均分"].max() * 1.18, 1)])
     style_fig(fig_course, 380)
 
     major_sorted = major_stats.sort_values("平均分", ascending=False)
@@ -362,6 +363,8 @@ def main() -> None:
                        color="专业", color_discrete_sequence=px.colors.qualitative.Set2,
                        title="各专业平均分")
     fig_major.update_traces(texttemplate="%{text:.1f}", textposition="outside")
+    fig_major.update_layout(showlegend=False)
+    fig_major.update_yaxes(range=[0, max(major_sorted["平均分"].max() * 1.18, 1)])
     style_fig(fig_major, 360)
 
     fig_dist = px.histogram(view, x="成绩", nbins=20, title="成绩分布",
@@ -372,6 +375,7 @@ def main() -> None:
     fig_box = px.box(view, x="专业", y="成绩", color="专业", points="outliers",
                      title="各专业成绩分布（箱线图）",
                      color_discrete_sequence=px.colors.qualitative.Set2)
+    fig_box.update_layout(showlegend=False)
     style_fig(fig_box, 380)
 
     fig_class = px.bar(
@@ -380,6 +384,7 @@ def main() -> None:
         title="各班级平均分",
     )
     fig_class.update_traces(texttemplate="%{text:.1f}", textposition="outside")
+    fig_class.update_xaxes(range=[0, max(view.groupby("班级")["成绩"].mean().max() * 1.18, 1)])
     style_fig(fig_class, 360)
 
     # 课程及格率
@@ -390,6 +395,7 @@ def main() -> None:
     )
     fig_pass.update_traces(texttemplate="%{text:.1%}", textposition="outside")
     fig_pass.update_layout(xaxis_tickformat=".0%")
+    fig_pass.update_xaxes(range=[0, 1.18])
     style_fig(fig_pass, 340)
 
     # 专业 × 课程热力图
@@ -414,6 +420,7 @@ def main() -> None:
                      color_continuous_scale="Blues")
     fig_top.update_traces(texttemplate="%{text:.1f}", textposition="outside")
     fig_top.update_coloraxes(showscale=False)
+    fig_top.update_xaxes(range=[0, max(top10["平均分"].max() * 1.18, 1)])
     style_fig(fig_top, 380)
 
     tab1, tab2, tab3, tab4, tab5 = st.tabs(["总览", "专业与班级", "课程分析", "学生排名", "数据明细"])

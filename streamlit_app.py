@@ -36,6 +36,12 @@ CSS = """
 .insight li { margin: 4px 0; line-height: 1.7; color: #334155; }
 .quality { background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
            border-radius: 10px; padding: 10px 14px; font-size: 13px; }
+.kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 8px 0 6px; }
+.kpi { background: #fff; border: 1px solid #e6eaf2; border-radius: 12px; padding: 12px 14px; }
+.kpi .label { color: #6b7280; font-size: 12px; }
+.kpi .value { color: #0f172a; font-size: 22px; font-weight: 700; margin: 2px 0; white-space: nowrap; }
+.kpi .hint { color: #98a2b3; font-size: 11px; }
+@media (max-width: 800px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
 </style>
 """
 
@@ -186,13 +192,24 @@ def pct(value: float) -> str:
 
 def style_fig(fig, height: int = 360) -> go.Figure:
     fig.update_layout(
+        template="plotly_white",
         height=height,
         margin=dict(l=10, r=20, t=46, b=10),
-        font=dict(family="Microsoft YaHei, PingFang SC, Arial, sans-serif", size=13),
+        font=dict(family="Microsoft YaHei, PingFang SC, Arial, sans-serif", size=13, color="#334155"),
+        title=dict(font=dict(color="#0f172a", size=16)),
         plot_bgcolor="white",
         paper_bgcolor="white",
-        legend_title_text="",
+        legend=dict(title_text="", font=dict(color="#334155")),
     )
+    fig.update_xaxes(title_font=dict(color="#334155"), tickfont=dict(color="#334155"),
+                     gridcolor="#eef1f6", linecolor="#d8dde6")
+    fig.update_yaxes(title_font=dict(color="#334155"), tickfont=dict(color="#334155"),
+                     gridcolor="#eef1f6", linecolor="#d8dde6")
+    try:
+        fig.update_coloraxes(colorbar_tickfont=dict(color="#334155"),
+                             colorbar_title_font=dict(color="#334155"))
+    except Exception:  # noqa: BLE001
+        pass
     return fig
 
 
@@ -300,12 +317,18 @@ def main() -> None:
     avg_score = view["成绩"].mean()
     pass_rate = view["是否及格"].mean()
     excellent_rate = view["是否优秀"].mean()
-    k1, k2, k3, k4, k5 = st.columns(5)
-    k1.metric("学生数", f"{total_students:,}")
-    k2.metric("平均分", f"{avg_score:.1f}")
-    k3.metric("及格率", pct(pass_rate))
-    k4.metric("优秀率(≥85)", pct(excellent_rate))
-    k5.metric("课程数", f"{view['课程'].nunique()}")
+    kpi_cards = [
+        ("学生数", f"{total_students:,}", "去重学号"),
+        ("平均分", f"{avg_score:.1f}", "0–100"),
+        ("及格率", pct(pass_rate), "≥60"),
+        ("优秀率(≥85)", pct(excellent_rate), "≥85"),
+        ("课程数", f"{view['课程'].nunique()}", "当前筛选"),
+    ]
+    kpi_html = '<div class="kpi-grid">' + ''.join(
+        f'<div class="kpi"><div class="label">{label}</div>'
+        f'<div class="value">{value}</div><div class="hint">{hint}</div></div>'
+        for label, value, hint in kpi_cards) + '</div>'
+    st.markdown(kpi_html, unsafe_allow_html=True)
 
     major_stats, course_stats, student_stats = summary_tables(view)
     student_stats = student_stats.sort_values("平均分", ascending=False)
